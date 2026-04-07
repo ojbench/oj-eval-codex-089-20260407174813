@@ -175,10 +175,17 @@ static void free_at_rec(int node, int lvl, int target_lvl, int base_addr, int ta
         g_state[node] = STATE_FREE;
         return;
     }
-    // If current is FREE, splitting state may not exist; create split to go deeper
+    // Ensure we can descend: if FREE, split to two FREE children;
+    // if FULL, split to two FULL children to preserve occupancy state.
     if (g_state[node] == STATE_FREE) {
         g_state[node] = STATE_SPLIT;
         ensure_children_free(node);
+    } else if (g_state[node] == STATE_FULL) {
+        g_state[node] = STATE_SPLIT;
+        int lc = node << 1;
+        int rc = lc | 1;
+        g_state[lc] = STATE_FULL;
+        g_state[rc] = STATE_FULL;
     }
     int half = (g_min_block << (lvl - 1));
     int mid = base_addr + half;
@@ -229,4 +236,3 @@ inline void free_at(int addr, int size) {
 }
 
 #endif // SRC_HPP_BUDDY_ALLOCATOR
-
